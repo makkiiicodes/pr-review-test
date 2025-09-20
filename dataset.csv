@@ -1,0 +1,641 @@
+id,title,author,repo,base_branch,description,diff
+101,"feat: Implement Dark Mode Toggle","dev-jane","nextjs-app","main","Adds a theme context and a toggle button in the navbar to switch between light and dark modes. Uses CSS variables for theming and stores the user's preference in localStorage.","diff --git a/components/ThemeToggle.tsx b/components/ThemeToggle.tsx
+new file mode 100644
+--- /dev/null
++++ b/components/ThemeToggle.tsx
+@@ -0,0 +1,15 @@
++import { useTheme } from '../context/ThemeContext';
++
++const ThemeToggle = () => {
++  const { theme, toggleTheme } = useTheme();
++  return <button onClick={toggleTheme}>Switch to {theme === 'light' ? 'dark' : 'light'} mode</button>;
++};
++export default ThemeToggle;"
+102,"fix: Resolve hydration mismatch on timestamp","alex-c","nextjs-app","main","Fixes a Next.js hydration error caused by rendering a timestamp on the server that differs from the client's locale-specific format. The fix involves rendering the timestamp only on the client-side after the component has mounted.","diff --git a/components/PostDetails.tsx b/components/PostDetails.tsx
+--- a/components/PostDetails.tsx
++++ b/components/PostDetails.tsx
+@@ -1,10 +1,18 @@
++import { useState, useEffect } from 'react';
+
+ const PostDetails = ({ content, createdAt }) => {
++  const [isClient, setIsClient] = useState(false);
++
++  useEffect(() => {
++    setIsClient(true);
++  }, []);
++
+   return (
+     <article>
+       <p>{content}</p>
+-      <footer>Posted on: {new Date(createdAt).toLocaleString()}</footer>
++      <footer>Posted on: {isClient ? new Date(createdAt).toLocaleString() : ''}</footer>
+     </article>
+   );
+};"
+103,"refactor: Extract API fetching logic into useApi hook","sara-eng","nextjs-app","main","Refactors data fetching logic from multiple components into a reusable custom hook useApi. This simplifies components and centralizes state management for API calls (loading, error, data).","diff --git a/hooks/useApi.ts b/hooks/useApi.ts
+new file mode 100644
+--- /dev/null
++++ b/hooks/useApi.ts
+@@ -0,0 +1,16 @@
++import { useState, useEffect } from 'react';
++
++export function useApi(url) {
++  const [data, setData] = useState(null);
++  const [loading, setLoading] = useState(true);
++  const [error, setError] = useState(null);
++
++  useEffect(() => {
++    fetch(url).then(res => res.json()).then(setData).catch(setError).finally(() => setLoading(false));
++  }, [url]);
++
++  return { data, loading, error };
++}"
+104,"test: Add unit tests for format-date utility","qa-mike","nextjs-app","main","Adds comprehensive unit tests for the format-date utility function using Jest. Covers various date formats, edge cases like null or invalid inputs, and different locales.","diff --git a/utils/format-date.test.ts b/utils/format-date.test.ts
+new file mode 100644
+--- /dev/null
++++ b/utils/format-date.test.ts
+@@ -0,0 +1,15 @@
++import { formatDate } from './format-date';
++
++describe('formatDate', () => {
++  it('should format a valid date string', () => {
++    expect(formatDate('2023-01-01T12:00:00.000Z')).toBe('1/1/2023');
++  });
++
++  it('should return an empty string for null input', () => {
++    expect(formatDate(null)).toBe('');
++  });
++
++  it('should return an empty string for invalid date strings', () => {
++    expect(formatDate('not a real date')).toBe('');
++  });
++});"
+105,"chore: Upgrade npm dependencies","ops-guru","nextjs-app","main","Upgrades all npm dependencies to their latest minor versions using npm update. This change keeps the project up-to-date with the latest features and security patches.","diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -5,9 +5,9 @@
+   \"dependencies\": {
+-    \"next\": \"13.5.4\",
+-    \"react\": \"18.2.0\",
++    \"next\": \"13.5.6\",
++    \"react\": \"18.2.0\"
+   },
+   \"devDependencies\": {
+-    \"@types/node\": \"20.8.7\",
+-    \"typescript\": \"5.2.2\"
++    \"@types/node\": \"20.8.9\",
++    \"typescript\": \"5.3.1\"
+   }
+}"
+106,"feat: Add basic API route for newsletter signup","alex-dev","nextjs-app","main","Creates a new API route at /api/subscribe that accepts a POST request with an email. For now, it just validates the email format and returns a success message.","diff --git a/pages/api/subscribe.ts b/pages/api/subscribe.ts
+new file mode 100644
+--- /dev/null
++++ b/pages/api/subscribe.ts
+@@ -0,0 +1,15 @@
++import type { NextApiRequest, NextApiResponse } from 'next';
++
++export default function handler(req: NextApiRequest, res: NextApiResponse) {
++  if (req.method !== 'POST') {
++    return res.status(405).json({ message: 'Method Not Allowed' });
++  }
++
++  const { email } = req.body;
++  const emailRegex = /^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$/g;
++
++  if (!email || !emailRegex.test(email)) {
++    return res.status(400).json({ message: 'Invalid email provided.' });
++  }
++
++  res.status(200).json({ message: `Subscribed with ${email}` });
++}"
+107,"style: Fix mobile responsiveness of the main navigation","dev-jane","nextjs-app","main","The main navigation bar was breaking on screen widths below 480px. This fix introduces a media query to stack the navigation links vertically on smaller screens.","diff --git a/styles/Navbar.css b/styles/Navbar.css
+--- a/styles/Navbar.css
++++ b/styles/Navbar.css
+@@ -15,3 +15,10 @@
+   gap: 1rem;
+   align-items: center;
+ }
++
++@media (max-width: 480px) {
++  .navbar-links {
++    flex-direction: column;
++    align-items: flex-start;
++  }
++}"
+108,"docs: Update README with setup and environment variables","sara-eng","nextjs-app","main","Updates the project's README.md to include a section on local setup instructions and adds documentation for required environment variables in a .env.local.example file.","diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -5,3 +5,15 @@
+ A Next.js project for demonstration.
+ 
+ ## Getting Started
+ 
++First, install the dependencies:
++```
++npm install
++```
++
++Next, create a .env.local file from the example.
++
++Then, run the development server:
++```
++npm run dev
++```"
+109,"fix: Prevent form double submission","alex-c","nextjs-app","main","Adds a state to disable the submit button on a form after it has been clicked once. This prevents users from accidentally submitting the same form multiple times.","diff --git a/components/ContactForm.tsx b/components/ContactForm.tsx
+--- a/components/ContactForm.tsx
++++ b/components/ContactForm.tsx
+@@ -1,10 +1,14 @@
++import { useState } from 'react';
+ 
+ const ContactForm = () => {
++  const [isSubmitting, setIsSubmitting] = useState(false);
++
+   const handleSubmit = async (e) => {
+     e.preventDefault();
++    setIsSubmitting(true);
+     // api call logic...
+   };
+ 
+   return (
+     <form onSubmit={handleSubmit}>
+-      <button type=\"submit\">Submit</button>
++      <button type=\"submit\" disabled={isSubmitting}>{isSubmitting ? 'Submitting...' : 'Submit'}</button>
+     </form>
+   );
+ };"
+110,"feat: Add custom 404 Not Found page","dev-jane","nextjs-app","main","Implements a custom 404 page to provide a better user experience for broken links. The new page is located at pages/404.tsx and includes a link back to the homepage.","diff --git a/pages/404.tsx b/pages/404.tsx
+new file mode 100644
+--- /dev/null
++++ b/pages/404.tsx
+@@ -0,0 +1,11 @@
++import Link from 'next/link';
++
++export default function Custom404() {
++  return (
++    <div style={{ textAlign: 'center', marginTop: '50px' }}>
++      <h1>404 - Page Not Found</h1>
++      <Link href=\"/\">Go back home</Link>
++    </div>
++  );
++}"
+111,"refactor: Convert UserCard from class to functional component","sara-eng","nextjs-app","main","Refactors the UserCard component from a legacy class-based component to a modern functional component using React hooks, improving readability and aligning with current best practices.","diff --git a/components/UserCard.tsx b/components/UserCard.tsx
+--- a/components/UserCard.tsx
++++ b/components/UserCard.tsx
+@@ -1,15 +1,11 @@
+-import React, { Component } from 'react';
++import React from 'react';
+ 
+-class UserCard extends Component {
+-  render() {
+-    const { user } = this.props;
+-    return (
+-      <div>
+-        <h3>{user.name}</h3>
+-      </div>
+-    );
+-  }
+-}
++const UserCard = ({ user }) => {
++  return (
++    <div>
++      <h3>{user.name}</h3>
++    </div>
++  );
++};
+ 
+-export default UserCard;
++export default UserCard;"
+112,"test: Add Cypress e2e test for theme toggle","qa-mike","nextjs-app","develop","Adds a new end-to-end test using Cypress to verify the functionality of the dark mode toggle. The test clicks the toggle button and asserts that the body element's class changes correctly.","diff --git a/cypress/e2e/theme.cy.ts b/cypress/e2e/theme.cy.ts
+new file mode 100644
+--- /dev/null
++++ b/cypress/e2e/theme.cy.ts
+@@ -0,0 +1,9 @@
++describe('Theme Toggle', () => {
++  it('should toggle between light and dark mode', () => {
++    cy.visit('/');
++    cy.get('body').should('have.class', 'light');
++    cy.contains('Switch to dark mode').click();
++    cy.get('body').should('have.class', 'dark');
++  });
++});"
+113,"fix: Add missing key prop to list render","alex-c","nextjs-app","main","Fixes a React warning about missing key props for elements in an array. Adds a unique post.id as the key to the list item being mapped.","diff --git a/components/PostList.tsx b/components/PostList.tsx
+--- a/components/PostList.tsx
++++ b/components/PostList.tsx
+@@ -4,7 +4,7 @@
+   return (
+     <ul>
+-      {posts.map((post) => (
+-        <li>
++      {posts.map((post) => (
++        <li key={post.id}>
+           <h3>{post.title}</h3>
+         </li>"
+114,"chore: Add prettier and format script","ops-guru","nextjs-app","main","Adds Prettier as a dev dependency and a new npm script format to package.json to allow developers to format the entire codebase easily.","diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,7 @@
+   \"scripts\": {
+     \"dev\": \"next dev\",
+     \"build\": \"next build\",
++    \"format\": \"prettier --write .\"
+   },
+   \"devDependencies\": {
+-    \"typescript\": \"5.3.1\",
+-    \"prettier\": \"^3.0.0\"
++    \"typescript\": \"5.3.1\",
++    \"prettier\": \"^3.0.0\"
+   }
+}"
+115,"feat: Add pagination to blog index page","dev-jane","nextjs-app","feature/blog-v2","Implements pagination on the main blog page. The page now accepts a page query parameter and fetches a limited number of posts. 'Next' and 'Previous' links are added for navigation.","diff --git a/pages/blog/index.tsx b/pages/blog/index.tsx
+--- a/pages/blog/index.tsx
++++ b/pages/blog/index.tsx
+@@ -1,12 +1,25 @@
++import Link from 'next/link';
++import { useRouter } from 'next/router';
++
++export default function Blog({ posts, hasMore }) {
++  const router = useRouter();
++  const page = Number(router.query.page) || 1;
++
++  return (
++    <div>
++      <nav>
++        {page > 1 && <Link href={`/blog?page=${page - 1}`}>Previous</Link>}
++        {hasMore && <Link href={`/blog?page=${page + 1}`}>Next</Link>}
++      </nav>
++      <h1>Blog</h1>
++      {/* Post mapping logic */}
++    </div>
++  );
++}
++
++export async function getServerSideProps(context) {
++  const page = context.query.page || 1;
++  const res = await fetch(`https://api.example.com/posts?page=${page}&limit=10`);
++  const posts = await res.json();
++  return { props: { posts, hasMore: posts.length === 10 } };
++}"
+116,"perf: Optimize image loading with priority prop","sara-eng","nextjs-app","main","Improves the Largest Contentful Paint (LCP) score by adding the priority prop to the next/image component for the main hero image, ensuring it loads before other non-critical images.","diff --git a/pages/index.tsx b/pages/index.tsx
+--- a/pages/index.tsx
++++ b/pages/index.tsx
+@@ -5,7 +5,7 @@
+ const HomePage = () => {
+   return (
+     <div>
+-      <Image src=\"/hero-image.png\" alt=\"Hero Image\" width={1200} height={400} />
++      <Image src=\"/hero-image.png\" alt=\"Hero Image\" width={1200} height={400} priority />
+       <h1>Welcome to the App</h1>
+     </div>
+   );
+ };"
+117,"fix: Handle API error state in useApi hook","alex-c","nextjs-app","main","The useApi hook did not properly handle non-ok HTTP responses. This fix adds a check for res.ok and throws an error if the response status is not in the 200-299 range.","diff --git a/hooks/useApi.ts b/hooks/useApi.ts
+--- a/hooks/useApi.ts
++++ b/hooks/useApi.ts
+@@ -8,7 +8,12 @@
+   const [error, setError] = useState(null);
+
+   useEffect(() => {
+-    fetch(url).then(res => res.json()).then(setData).catch(setError).finally(() => setLoading(false));
++    fetch(url)
++      .then(res => {
++        if (!res.ok) throw new Error('Network response was not ok');
++        return res.json();
++      })
++      .then(setData).catch(setError).finally(() => setLoading(false));
+   }, [url]);
+
+   return { data, loading, error };"
+118,"feat: Add global state management with Zustand","dev-jane","nextjs-app","main","Introduces Zustand for lightweight global state management. Creates a new store for managing user authentication state across the application.","diff --git a/store/authStore.ts b/store/authStore.ts
+new file mode 100644
+--- /dev/null
++++ b/store/authStore.ts
+@@ -0,0 +1,10 @@
++import { create } from 'zustand';
++
++const useAuthStore = create((set) => ({
++  user: null,
++  setUser: (user) => set({ user }),
++  logout: () => set({ user: null }),
++}));
++
++export default useAuthStore;"
+119,"refactor: Move constants to a separate file","sara-eng","nextjs-app","main","Extracts hardcoded string constants like API endpoints and configuration keys from components into a central constants.ts file for better maintainability.","diff --git a/lib/constants.ts b/lib/constants.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/constants.ts
+@@ -0,0 +1,3 @@
++export const API_BASE_URL = 'https://api.example.com';
++export const MAX_POSTS_PER_PAGE = 10;"
+120,"docs: Add JSDoc comments to utility functions","alex-dev","nextjs-app","main","Improves code documentation by adding JSDoc comments to all functions in the utils directory, explaining what each function does, its parameters, and what it returns.","diff --git a/utils/format-date.ts b/utils/format-date.ts
+--- a/utils/format-date.ts
++++ b/utils/format-date.ts
+@@ -1,5 +1,10 @@
+-export const formatDate = (dateString) => {
++/**
++ * Formats an ISO date string into a locale-specific date.
++ * @param {string | null} dateString The date string to format.
++ * @returns {string} The formatted date or an empty string.
++ */
++export const formatDate = (dateString: string | null): string => {
+   if (!dateString) return '';
+   return new Date(dateString).toLocaleDateString();
+ };"
+126,"feat: Add search functionality to blog posts","dev-jane","nextjs-app","feature/blog-v2","Adds a search input to the blog page. The search query is passed to the API to filter posts by title or content on the server-side.","diff --git a/pages/blog/index.tsx b/pages/blog/index.tsx
+--- a/pages/blog/index.tsx
++++ b/pages/blog/index.tsx
+@@ -10,8 +10,14 @@
+   return (
+     <div>
+       <h1>Blog</h1>
++      <input type=\"search\" placeholder=\"Search posts...\" />
+       {/* Post mapping logic */}
+     </div>
+   );
+ }
+ 
+-export async function getServerSideProps(context) {
+-  const res = await fetch(`https://api.example.com/posts`);
++export async function getServerSideProps({ query }) {
++  const { page = 1, search = '' } = query;
++  const res = await fetch(`https://api.example.com/posts?page=${page}&search=${search}`);
+   const posts = await res.json();
+   return { props: { posts } };
+ }"
+127,"fix: Debounce search input to reduce API calls","sara-eng","nextjs-app","feature/blog-v2","Improves the performance of the blog search by debouncing the input. This ensures the API is only called after the user has stopped typing for 300ms, reducing server load.","diff --git a/hooks/useDebounce.ts b/hooks/useDebounce.ts
+new file mode 100644
+--- /dev/null
++++ b/hooks/useDebounce.ts
+@@ -0,0 +1,13 @@
++import { useState, useEffect } from 'react';
++
++export function useDebounce(value, delay) {
++  const [debouncedValue, setDebouncedValue] = useState(value);
++  useEffect(() => {
++    const handler = setTimeout(() => {
++      setDebouncedValue(value);
++    }, delay);
++    return () => clearTimeout(handler);
++  }, [value, delay]);
++  return debouncedValue;
++}"
+128,"refactor: Abstract form components for reusability","alex-dev","nextjs-app","main","Creates generic, reusable Input, Label, and Button components from the existing contact form. This promotes consistency and reduces code duplication in future forms.","diff --git a/components/ui/Input.tsx b/components/ui/Input.tsx
+new file mode 100644
+--- /dev/null
++++ b/components/ui/Input.tsx
+@@ -0,0 +1,5 @@
++import { InputHTMLAttributes } from 'react';
++
++export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => {
++  return <input {...props} className=\"input input-bordered w-full\" />;
++};"
+129,"perf: Code-split a large component with next/dynamic","sara-eng","nextjs-app","main","A large charting library was increasing the initial page load size. This change uses next/dynamic to lazy-load the chart component only when it's needed, improving performance.","diff --git a/pages/dashboard.tsx b/pages/dashboard.tsx
+--- a/pages/dashboard.tsx
++++ b/pages/dashboard.tsx
+@@ -1,5 +1,7 @@
+-import Chart from '../components/Chart';
++import dynamic from 'next/dynamic';
++
++const Chart = dynamic(() => import('../components/Chart'), { ssr: false });
+ 
+ const Dashboard = () => {
+   return <Chart />;
+ };"
+130,"docs: Create a CONTRIBUTING.md file","ops-guru","nextjs-app","main","Adds a CONTRIBUTING.md file to the repository root, outlining guidelines for new contributors. Includes instructions on how to set up the project, run tests, and submit a pull request.","diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+new file mode 100644
+--- /dev/null
++++ b/CONTRIBUTING.md
+@@ -0,0 +1,10 @@
++# Contributing
++
++We welcome contributions! Please follow these steps:
++
++1. Fork the repository.
++2. Create a new branch.
++3. Make your changes and run `npm test`.
++4. Submit a pull request."
+131,"test: Mock Next.js router in Jest tests","qa-mike","nextjs-app","develop","Configures Jest to mock the next/router module, allowing components that use useRouter to be tested without errors. Sets up a mock implementation in jest.setup.js.","diff --git a/jest.setup.js b/jest.setup.js
+--- a/jest.setup.js
++++ b/jest.setup.js
+@@ -1,3 +1,7 @@
+ import '@testing-library/jest-dom/extend-expect';
++
++jest.mock('next/router', () => ({
++  useRouter: () => ({ query: {} }),
++}));"
+132,"feat: Add sitemap generation script","alex-dev","nextjs-app","main","Adds a post-build script to generate a sitemap.xml file. This improves SEO by making it easier for search engines to crawl the site.","diff --git a/scripts/generate-sitemap.js b/scripts/generate-sitemap.js
+new file mode 100644
+--- /dev/null
++++ b/scripts/generate-sitemap.js
+@@ -0,0 +1,10 @@
++const fs = require('fs');
++const globby = require('globby');
++
++(async () => {
++  const pages = await globby(['pages/**/*.tsx', '!pages/_*.tsx', '!pages/api']);
++  // sitemap generation logic here
++  fs.writeFileSync('public/sitemap.xml', sitemap);
++})();"
+133,"fix: Improve accessibility of modal dialog","dev-jane","nextjs-app","main","Improves the accessibility of the modal component by trapping focus within it when open and closing it when the Escape key is pressed. Uses react-focus-lock.","diff --git a/components/Modal.tsx b/components/Modal.tsx
+--- a/components/Modal.tsx
++++ b/components/Modal.tsx
+@@ -1,8 +1,13 @@
++import FocusLock from 'react-focus-lock';
+ 
+-const Modal = ({ children }) => {
++const Modal = ({ children, onClose }) => {
+   return (
+-    <div role=\"dialog\">
+-      {children}
+-    </div>
++    <FocusLock>
++      <div role=\"dialog\" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
++        {children}
++      </div>
++    </FocusLock>
+   );
+ };"
+134,"style: Unify button styles across the application","sara-eng","nextjs-app","main","Refactors button styling to use CSS-in-JS with variants (primary, secondary, destructive) instead of scattered utility classes. This ensures a consistent look and feel.","diff --git a/components/ui/Button.tsx b/components/ui/Button.tsx
+--- a/components/ui/Button.tsx
++++ b/components/ui/Button.tsx
+@@ -1,5 +1,11 @@
+-export const Button = (props) => {
+-  return <button {...props} className=\"btn btn-primary\" />;
++const variants = {
++  primary: 'btn-primary',
++  secondary: 'btn-secondary',
++};
++
++export const Button = ({ variant = 'primary', ...props }) => {
++  return <button {...props} className={`btn ${variants[variant]}`} />;
++};"
+135,"chore: Update Node.js version in .nvmrc and CI","ops-guru","nextjs-app","main","Updates the project's specified Node.js version from 16 to 18 in the .nvmrc file and the GitHub Actions CI workflow to ensure environment consistency.","diff --git a/.nvmrc b/.nvmrc
+--- a/.nvmrc
++++ b/.nvmrc
+@@ -1 +1 @@
+-16
++18
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -10,7 +10,7 @@
+     steps:
+       - uses: actions/checkout@v3
+       - uses: actions/setup-node@v3
+-        with:
+-          node-version: 16
++        with:
++          node-version: 18
+       - run: npm ci
+       - run: npm test"
+136,"feat: Implement password reset flow","alex-dev","nextjs-app","feature/auth","Adds a password reset feature. Includes a Forgot Password page that calls an API to send a reset email, and a Reset Password page to update the password using a token.","diff --git a/pages/forgot-password.tsx b/pages/forgot-password.tsx
+new file mode 100644
+--- /dev/null
++++ b/pages/forgot-password.tsx
+@@ -0,0 +1,10 @@
++export default function ForgotPasswordPage() {
++  const handleSubmit = () => { /* call /api/auth/forgot-password */ };
++  return (
++    <form onSubmit={handleSubmit}>
++      <input type=\"email\" name=\"email\" placeholder=\"Enter your email\" />
++      <button type=\"submit\">Send Reset Link</button>
++    </form>
++  );
++}"
+137,"fix: Sanitize user input on server-side to prevent XSS","sara-eng","nextjs-app","main","Adds server-side input sanitization using the dompurify library to prevent Cross-Site Scripting (XSS) attacks from user-submitted content, such as comments or profile descriptions.","diff --git a/pages/api/comments.ts b/pages/api/comments.ts
+--- a/pages/api/comments.ts
++++ b/pages/api/comments.ts
+@@ -1,8 +1,11 @@
++import DOMPurify from 'isomorphic-dompurify';
+ 
+ export default function handler(req, res) {
+   if (req.method === 'POST') {
+     const { comment } = req.body;
+-    // Save comment to database
+-    res.status(200).json({ status: 'ok' });
++    const sanitizedComment = DOMPurify.sanitize(comment);
++    // Save sanitizedComment to database
++    res.status(200).json({ status: 'ok' });
+   }
+ }"
+138,"refactor: Replace fetch with Axios for better error handling","dev-jane","nextjs-app","main","Replaces all instances of the native fetch API with axios. This provides a more robust solution with automatic JSON parsing, better error handling, and the ability to create an API instance with base URLs.","diff --git a/hooks/useApi.ts b/hooks/useApi.ts
+--- a/hooks/useApi.ts
++++ b/hooks/useApi.ts
+@@ -1,12 +1,13 @@
+ import { useState, useEffect } from 'react';
++import axios from 'axios';
+ 
+ export function useApi(url) {
+   // ... state declarations
+   useEffect(() => {
+-    fetch(url)
+-      .then(res => res.json())
+-      .then(setData)
++    axios.get(url)
++      .then(res => setData(res.data))
+       .catch(setError)
+       .finally(() => setLoading(false));
+   }, [url]);
+   return { data, loading, error };
+ }"
+139,"perf: Add caching headers to static assets","ops-guru","nextjs-app","main","Configures custom caching headers in next.config.js for static assets like images and fonts. This allows browsers to cache these assets for longer, improving load times on subsequent visits.","diff --git a/next.config.js b/next.config.js
+--- a/next.config.js
++++ b/next.config.js
+@@ -2,5 +2,18 @@
+   reactStrictMode: true,
+   swcMinify: true,
+   async headers() {
+-    return []
++    return [
++      {
++        source: '/:all*(svg|jpg|png|woff2)',
++        locale: false,
++        headers: [
++          {
++            key: 'Cache-Control',
++            value: 'public, max-age=31536000, immutable',
++          }
++        ],
++      },
++    ]
+   }
+ }"
+140,"docs: Document the authentication flow","alex-dev","nextjs-app","feature/auth","Adds a new markdown file in /docs explaining the complete authentication flow, from signing in with NextAuth.js to how the session is managed on the client and server.","diff --git a/docs/authentication.md b/docs/authentication.md
+new file mode 100644
+--- /dev/null
++++ b/docs/authentication.md
+@@ -0,0 +1,8 @@
++# Authentication Flow
++
++This document outlines the authentication process using NextAuth.js.
++
++1. User clicks 'Sign In'.
++2. User is redirected to the OAuth provider (e.g., GitHub).
++3. Upon successful login, a session is created and stored in a JWT."
+141,"test: Add visual regression tests with Storybook","qa-mike","nextjs-app","develop","Integrates Storybook and its image snapshot addon to create visual regression tests. This helps catch unintended UI changes in components.","diff --git a/components/ui/Button.stories.tsx b/components/ui/Button.stories.tsx
+new file mode 100644
+--- /dev/null
++++ b/components/ui/Button.stories.tsx
+@@ -0,0 +1,8 @@
++import { Button } from './Button';
++
++export default { component: Button };
++
++export const Primary = { args: { variant: 'primary', children: 'Primary Button' } };
++export const Secondary = { args: { variant: 'secondary', children: 'Secondary Button' } };"
+142,"feat: Add internationalization i18n with next-i18next","dev-jane","nextjs-app","main","Integrates next-i18next to support multiple languages. Adds en and es locales and refactors text in the homepage to use the useTranslation hook.","diff --git a/pages/index.tsx b/pages/index.tsx
+--- a/pages/index.tsx
++++ b/pages/index.tsx
+@@ -1,8 +1,11 @@
++import { useTranslation } from 'next-i18next';
++
+ const HomePage = () => {
+-  const { t } = useTranslation('common');
+-  return (
+-    <div>
+-      <h1>Welcome to the App</h1>
+-    </div>
+-  );
+-};
++  const { t } = useTranslation('common');
++
++  return (
++    <div>
++      <h1>{t('welcomeMessage')}</h1>
++    </div>
++  );
++};"
+143,"fix: Ensure theme persists on page refresh","sara-eng","nextjs-app","main","The theme was resetting on page refresh. This fix adds logic to the _app.tsx to read the theme from localStorage on initial load and apply it to the <html> element before hydration.","diff --git a/pages/_app.tsx b/pages/_app.tsx
+--- a/pages/_app.tsx
++++ b/pages/_app.tsx
+@@ -1,7 +1,13 @@
+ import '../styles/globals.css';
++import { useEffect } from 'react';
+ 
+ function MyApp({ Component, pageProps }) {
++  useEffect(() => {
++    const theme = localStorage.getItem('theme') || 'light';
++    document.documentElement.setAttribute('data-theme', theme);
++  }, []);
++ 
++  return <Component {...pageProps} />;
+ }
+ 
+ export default MyApp;"
+144,"style: Animate component entrance with Framer Motion","alex-dev","nextjs-app","main","Adds subtle fade-in and slide-up animations to page content using framer-motion. Wraps the main layout in a motion.div to apply the effect consistently.","diff --git a/components/Layout.tsx b/components/Layout.tsx
+--- a/components/Layout.tsx
++++ b/components/Layout.tsx
+@@ -1,7 +1,14 @@
++import { motion } from 'framer-motion';
+ 
+ const Layout = ({ children }) => {
+   return (
+-    <main>{children}</main>
++    <motion.main
++      initial={{ opacity: 0, y: 20 }}
++      animate={{ opacity: 1, y: 0 }}
++      transition={{ duration: 0.5 }}
++    >
++      {children}
++    </motion.main>
++  );
+ };" 
